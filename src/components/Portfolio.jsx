@@ -6,6 +6,7 @@ import HomeSlide from "@/components/HomeSlide";
 import AboutSlide from "@/components/AboutSlide";
 import SkillsSlide from "@/components/SkillsSlide";
 import ProjectsSlide from "@/components/ProjectsSlide";
+import EducationSlide from "@/components/EducationSlide";
 
 const SECTIONS = [
   { id: "home", label: "Home" },
@@ -105,6 +106,8 @@ export default function Portfolio() {
             <SkillsSlide direction={direction} />
           ) : active.id === "projects" ? (
             <ProjectsSlide direction={direction} />
+          ) : active.id === "education" ? (
+            <EducationSlide direction={direction} />
           ) : (
             /* Placeholder slides for the remaining sections */
             <h1
