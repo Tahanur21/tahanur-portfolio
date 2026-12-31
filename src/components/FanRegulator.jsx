@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 const ANCHOR_ANGLE = 180; // where the active link sits (directly left of the circle center)
 const LABEL_RING = 46; // radius (in % of the whole dial box) where the link names sit
 
-// Theme dots inside the dial: each dot shows that theme's primary colour.
+// Theme dots sit at 11, 9 and 7 o'clock inside the dial,
+// each filled with that theme's primary colour.
 const THEMES = [
-  { id: "abyss", label: "Abyss", color: "#bdff00" },
-  { id: "light", label: "Light", color: "#422ad5" },
-  { id: "holonoir", label: "Holo Noir", color: "#ff4fd8" },
+  { id: "abyss", label: "Abyss", color: "#bdff00", angle: 240 }, // 11 o'clock
+  { id: "light", label: "Light", color: "#422ad5", angle: 180 }, // 9 o'clock
+  { id: "holonoir", label: "Holo Noir", color: "#ff4fd8", angle: 120 }, // 7 o'clock
 ];
+const THEME_RING = 20; // radius (in % of the whole dial box), inside the plate
 
 // Degrees between consecutive links, starting from the active one.
 // The gaps grow as the links travel toward the top/bottom of the circle so
@@ -119,33 +121,36 @@ export default function FanRegulator({
         <div className="abyss-dial-ring absolute inset-[6%] rounded-full" />
       </div>
 
-      {/* Theme switcher dots: active dot is bigger with a glow, the rest stay small */}
-      <div className="absolute left-[32%] top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2">
-        {THEMES.map((item) => {
-          const isActive = item.id === theme;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onThemeChange(item.id)}
-              aria-label={`Switch to ${item.label} theme`}
-              aria-pressed={isActive}
-              title={`${item.label} theme`}
-              className={`cursor-pointer rounded-full transition-all duration-200 ${
-                isActive
-                  ? "h-2.5 w-2.5 opacity-100"
-                  : "h-1.5 w-1.5 opacity-65 hover:opacity-100"
-              }`}
-              style={{
-                backgroundColor: item.color,
-                boxShadow: isActive
-                  ? `0 0 10px ${item.color}, 0 0 0 2px color-mix(in oklab, ${item.color} 32%, transparent)`
-                  : `inset 0 0 0 1px rgb(255 255 255 / 0.28)`,
-              }}
-            />
-          );
-        })}
-      </div>
+      {/* Theme switcher dots at 11, 9 and 7 o'clock: active dot is bold with a glow,
+          the rest stay normal with an outline so they show on every theme surface */}
+      {THEMES.map((item) => {
+        const isActive = item.id === theme;
+        const { x, y } = polar(item.angle, THEME_RING);
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onThemeChange(item.id)}
+            aria-label={`Switch to ${item.label} theme`}
+            aria-pressed={isActive}
+            title={`${item.label} theme`}
+            className={`absolute left-0 top-0 z-10 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full transition-all duration-200 ${
+              isActive
+                ? "h-3 w-3 opacity-100"
+                : "h-2 w-2 opacity-85 hover:opacity-100"
+            }`}
+            style={{
+              // Rounded so server and client render the same inline style.
+              left: `${x.toFixed(3)}%`,
+              top: `${y.toFixed(3)}%`,
+              backgroundColor: item.color,
+              boxShadow: isActive
+                ? `0 0 10px ${item.color}, 0 0 0 2px color-mix(in oklab, ${item.color} 35%, transparent)`
+                : `0 0 0 1.5px color-mix(in oklab, var(--color-base-content) 55%, transparent)`,
+            }}
+          />
+        );
+      })}
 
       {/* Links: the active one sits at the anchor, previous ones move upward,
           the next ones wait below along the arc. Each label tilts toward the
