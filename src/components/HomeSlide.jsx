@@ -18,7 +18,7 @@ const STACK_TAGS = [
 export default function HomeSlide({ direction, onNavigate }) {
   return (
     <div
-      className={`mx-auto flex h-full w-full max-w-4xl flex-col justify-center gap-4 py-3 sm:gap-5 sm:py-4 ${
+      className={`mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-4 py-3 sm:gap-5 sm:py-4 ${
         direction === "next" ? "section-enter-next" : "section-enter-prev"
       }`}
     >

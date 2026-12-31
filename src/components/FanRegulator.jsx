@@ -7,7 +7,7 @@ const LABEL_RING = 46; // radius (in % of the whole dial box) where the link nam
 
 // Theme dots sit at 11, 9 and 7 o'clock inside the dial,
 // each filled with that theme's primary colour.
-const THEMES = [
+export const THEMES = [
   { id: "abyss", label: "Abyss", color: "#bdff00", angle: 240 }, // 11 o'clock
   { id: "light", label: "Light", color: "#422ad5", angle: 180 }, // 9 o'clock
   { id: "holonoir", label: "Holo Noir", color: "#ff4fd8", angle: 120 }, // 7 o'clock

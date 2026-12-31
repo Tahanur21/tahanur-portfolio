@@ -290,6 +290,22 @@ body {
   );
 }
 
+/* Below md the dial is hidden and the mobile hamburger takes over:
+   the card is a plain rounded panel and the page scrolls normally. */
+@media (max-width: 767px) {
+  .slide-card-mask {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* From md up the slide panel sits beside the dial, leaving space for it on the right. */
+@media (min-width: 768px) {
+  .slide-panel {
+    right: calc(var(--dial-pad) + 0.30 * var(--dial-w));
+  }
+}
+
 /* Light theme: softer shadows so the bright surfaces don't look muddy */
 [data-theme="light"] .slide-shadow {
   filter: drop-shadow(0 24px 60px rgb(15 23 42 / 0.16))

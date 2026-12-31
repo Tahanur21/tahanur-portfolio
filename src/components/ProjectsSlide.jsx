@@ -181,18 +181,18 @@ export default function ProjectsSlide({ direction }) {
 
   return (
     <div
-      className={`relative h-full w-full ${
+      className={`relative flex w-full flex-1 flex-col ${
         direction === "next" ? "section-enter-next" : "section-enter-prev"
       }`}
     >
       <div
         ref={trackRef}
         onScroll={handleScroll}
-        className="carousel h-full w-full overflow-y-hidden"
+        className="carousel w-full flex-1 overflow-y-hidden"
       >
         {/* Slide 0: Projects overview */}
-        <section className="carousel-item h-full w-full" inert={slide !== 0}>
-          <div className="mx-auto flex h-full w-full max-w-4xl flex-col justify-center gap-4 py-3 sm:gap-5 sm:py-4 md:gap-3 lg:gap-5">
+        <section className="carousel-item w-full" inert={slide !== 0}>
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-4 py-3 sm:gap-5 sm:py-4 md:gap-3 lg:gap-5">
             {/* Heading */}
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-primary backdrop-blur-sm sm:text-[11px]">
@@ -324,10 +324,10 @@ export default function ProjectsSlide({ direction }) {
           return (
             <section
               key={name}
-              className="carousel-item h-full w-full"
+              className="carousel-item w-full"
               inert={slide !== current}
             >
-              <div className="mx-auto flex h-full w-full max-w-4xl flex-col justify-center gap-3 pb-11 pt-3 sm:gap-4 sm:pt-4 md:gap-3 lg:gap-5 lg:pb-12">
+              <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-3 pb-11 pt-3 sm:gap-4 sm:pt-4 md:gap-3 lg:gap-5 lg:pb-12">
                 {/* Top bar */}
                 <div className="flex items-center justify-between gap-2">
                   <button

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import FanRegulator from "@/components/FanRegulator";
+import MobileNav from "@/components/MobileNav";
 import HomeSlide from "@/components/HomeSlide";
 import AboutSlide from "@/components/AboutSlide";
 import SkillsSlide from "@/components/SkillsSlide";
@@ -37,6 +38,10 @@ export default function Portfolio() {
     setDirection(clamped > indexRef.current ? "next" : "prev");
     indexRef.current = clamped;
     setIndex(clamped);
+    // On mobile the page scrolls as a normal document, so start each section at the top.
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      window.scrollTo({ top: 0 });
+    }
     lockedRef.current = true;
     clearTimeout(lockTimerRef.current);
     lockTimerRef.current = setTimeout(() => {
@@ -52,9 +57,12 @@ export default function Portfolio() {
     [goTo],
   );
 
-  // Wheel anywhere on the page, plus arrow / page keys, turns the regulator.
+  // Wheel and arrow keys turn the regulator on desktop only; below md the page scrolls.
   useEffect(() => {
+    const isDesktop = () => window.matchMedia("(min-width: 768px)").matches;
+
     const handleWheel = (event) => {
+      if (!isDesktop()) return;
       event.preventDefault();
       if (lockedRef.current) return;
 
@@ -71,6 +79,7 @@ export default function Portfolio() {
     };
 
     const handleKeyDown = (event) => {
+      if (!isDesktop()) return;
       if (["ArrowDown", "ArrowRight", "PageDown"].includes(event.key)) {
         event.preventDefault();
         turn(1);
@@ -98,13 +107,18 @@ export default function Portfolio() {
   const active = SECTIONS[index];
 
   return (
-    <main className="portfolio-root relative h-dvh w-full overflow-hidden text-base-content">
-      {/* Slide card: rounded panel with a bite carved out around the dial */}
-      <div
-        className="slide-shadow absolute bottom-3 left-3 top-3 sm:bottom-6 sm:left-6 sm:top-6"
-        style={{ right: "calc(var(--dial-pad) + 0.30 * var(--dial-w))" }}
-      >
-        <div className="slide-card-mask abyss-card flex h-full w-full items-center justify-center rounded-[1.75rem] pl-4 pr-[calc(0.29*var(--dial-w)+1.25rem)] sm:rounded-[2.5rem] sm:pl-8 sm:pr-[calc(0.29*var(--dial-w)+1.75rem)]">
+    <main className="portfolio-root relative flex min-h-dvh w-full flex-col overflow-x-clip text-base-content md:h-dvh md:overflow-hidden">
+      <MobileNav
+        sections={SECTIONS}
+        activeIndex={index}
+        onSelect={goTo}
+        theme={theme}
+        onThemeChange={setTheme}
+      />
+
+      {/* Slide card: flows under the mobile header, or leaves room for the dial from md up */}
+      <div className="slide-panel slide-shadow relative mx-3 mb-3 mt-16 flex flex-1 flex-col sm:mx-6 sm:mb-6 sm:mt-[4.5rem] md:absolute md:bottom-6 md:left-6 md:top-6 md:m-0">
+        <div className="slide-card-mask abyss-card flex w-full flex-1 flex-col rounded-[1.75rem] px-4 py-3 sm:rounded-[2.5rem] sm:px-8 md:overflow-hidden md:py-0 md:pl-8 md:pr-[calc(0.29*var(--dial-w)+1.75rem)]">
           {active.id === "home" ? (
             <HomeSlide direction={direction} onNavigate={goTo} />
           ) : active.id === "about" ? (
@@ -121,9 +135,9 @@ export default function Portfolio() {
         </div>
       </div>
 
-      {/* Fan regulator navbar: half circle sitting on the right edge of the page */}
+      {/* Fan regulator navbar: desktop only, half circle sitting on the right edge */}
       <div
-        className="absolute top-1/2 -translate-y-1/2"
+        className="absolute top-1/2 hidden -translate-y-1/2 md:block"
         style={{ right: "calc(var(--dial-w) * -0.5)", width: "var(--dial-w)" }}
       >
         <FanRegulator
