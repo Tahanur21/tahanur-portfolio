@@ -1,0 +1,255 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: abyss --default;
+}
+
+/* Section slide-in animations (direction-aware) */
+@keyframes section-next {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes section-prev {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.section-enter-next {
+  animation: section-next 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.section-enter-prev {
+  animation: section-prev 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root {
+  --background: var(--color-base-300);
+  --foreground: var(--color-base-content);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Dial sizing variables used by the slide card carve-out */
+.portfolio-root {
+  --dial-w: 15rem;
+  --dial-pad: 0.5rem;
+  background:
+    radial-gradient(
+      120% 90% at 88% 8%,
+      color-mix(in oklab, var(--color-primary) 18%, transparent),
+      transparent 48%
+    ),
+    radial-gradient(
+      100% 90% at 8% 92%,
+      color-mix(in oklab, var(--color-secondary) 16%, transparent),
+      transparent 50%
+    ),
+    linear-gradient(
+      150deg,
+      var(--color-base-300) 0%,
+      var(--color-base-200) 45%,
+      var(--color-base-100) 100%
+    );
+}
+
+@media (min-width: 640px) {
+  .portfolio-root {
+    --dial-w: 19rem;
+    --dial-pad: 1.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .portfolio-root {
+    --dial-w: 21rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .portfolio-root {
+    --dial-w: 23rem;
+  }
+}
+
+/* Soft shadow that follows the carved card silhouette */
+.slide-shadow {
+  filter: drop-shadow(0 28px 70px rgb(0 0 0 / 0.55))
+    drop-shadow(0 4px 18px rgb(0 0 0 / 0.4))
+    drop-shadow(
+      0 0 36px color-mix(in oklab, var(--color-primary) 10%, transparent)
+    );
+}
+
+/* Abyss theme surfaces */
+.abyss-card {
+  background:
+    radial-gradient(
+      90% 80% at 12% 8%,
+      color-mix(in oklab, var(--color-primary) 9%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      80% 80% at 92% 88%,
+      color-mix(in oklab, var(--color-secondary) 13%, transparent),
+      transparent 50%
+    ),
+    linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--color-base-100) 92%, white 8%) 0%,
+      var(--color-base-200) 55%,
+      var(--color-base-300) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--color-base-content) 10%, transparent),
+    inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+}
+
+.abyss-heading-gradient {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-base-content) 0%,
+    var(--color-base-content) 45%,
+    var(--color-primary) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.abyss-dot {
+  background: var(--color-primary);
+  box-shadow: 0 0 10px var(--color-primary);
+}
+
+.abyss-dial-plate {
+  border: 1px solid
+    color-mix(in oklab, var(--color-base-content) 16%, transparent);
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      color-mix(in oklab, var(--color-secondary) 18%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      circle at 70% 75%,
+      color-mix(in oklab, var(--color-primary) 14%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(145deg, var(--color-base-100), var(--color-base-300));
+  box-shadow:
+    0 0 70px color-mix(in oklab, var(--color-primary) 12%, transparent),
+    0 24px 60px rgb(0 0 0 / 0.5),
+    inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+}
+
+.abyss-dial-ring {
+  border: 1px solid
+    color-mix(in oklab, var(--color-primary) 22%, transparent);
+}
+
+.abyss-nav-active {
+  text-shadow: 0 0 18px
+    color-mix(in oklab, var(--color-primary) 55%, transparent);
+}
+
+.abyss-btn-primary {
+  background-image: linear-gradient(
+    120deg,
+    var(--color-primary) 0%,
+    color-mix(in oklab, var(--color-primary) 60%, var(--color-secondary)) 100%
+  );
+  color: var(--color-base-300);
+  box-shadow: 0 12px 32px
+    color-mix(in oklab, var(--color-primary) 22%, transparent);
+}
+
+.abyss-btn-primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 14px 38px
+    color-mix(in oklab, var(--color-primary) 32%, transparent);
+}
+
+.abyss-btn-secondary {
+  border: 1px solid
+    color-mix(in oklab, var(--color-secondary) 45%, transparent);
+  background: color-mix(in oklab, var(--color-base-100) 65%, transparent);
+  color: var(--color-secondary);
+  backdrop-filter: blur(8px);
+}
+
+.abyss-btn-secondary:hover {
+  border-color: var(--color-secondary);
+  background: color-mix(in oklab, var(--color-secondary) 14%, transparent);
+}
+
+.abyss-photo-ring {
+  background: linear-gradient(
+    135deg,
+    var(--color-primary) 0%,
+    var(--color-secondary) 55%,
+    var(--color-info) 100%
+  );
+  box-shadow: 0 0 40px
+    color-mix(in oklab, var(--color-primary) 16%, transparent);
+}
+
+.abyss-facts {
+  border: 1px solid
+    color-mix(in oklab, var(--color-primary) 22%, transparent);
+  background:
+    radial-gradient(
+      120% 100% at 100% 0%,
+      color-mix(in oklab, var(--color-primary) 10%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      120% 100% at 0% 100%,
+      color-mix(in oklab, var(--color-secondary) 12%, transparent),
+      transparent 55%
+    ),
+    color-mix(in oklab, var(--color-base-100) 55%, transparent);
+  box-shadow:
+    0 18px 50px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 color-mix(in oklab, white 6%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* Rounded slide card with a circular bite cut out around the dial.
+   The carve hole is centered on the dial (same math as the dial wrapper). */
+.slide-card-mask {
+  --carve-r: calc(0.64 * var(--dial-w));
+  --carve-x: calc(100% + var(--dial-pad) + 0.30 * var(--dial-w));
+  -webkit-mask-image: radial-gradient(
+    circle var(--carve-r) at var(--carve-x) 50%,
+    transparent calc(100% - 1px),
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--carve-r) at var(--carve-x) 50%,
+    transparent calc(100% - 1px),
+    #000 100%
+  );
+}

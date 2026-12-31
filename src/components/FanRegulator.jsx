@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const ANCHOR_ANGLE = 180; // where the active link sits (directly left of the circle center)
+const LABEL_RING = 46; // radius (in % of the whole dial box) where the link names sit
+
+// Degrees between consecutive links, starting from the active one.
+// The gaps grow as the links travel toward the top/bottom of the circle so
+// the vertical rhythm stays even (sin compresses the spacing near 90deg).
+const SLOT_GAPS = [10.83, 11.25, 12.24, 14.43, 21.25];
+
+// Each label tilts slightly toward the circle center, growing with its
+// distance from the anchor so the text follows the arc without becoming
+// vertical (which would make long words collide near the top/bottom).
+const TILT_PER_SLOT = 2.3;
+const MAX_TILT = 11;
+
+function travelForOffset(offset) {
+  const sign = Math.sign(offset);
+  let remaining = Math.abs(offset);
+  let total = 0;
+  let slot = 0;
+  while (remaining > 1e-9) {
+    const portion = Math.min(1, remaining);
+    total += portion * SLOT_GAPS[Math.min(slot, SLOT_GAPS.length - 1)];
+    remaining -= portion;
+    slot += 1;
+  }
+  return sign * total;
+}
+
+function polar(angleDeg, radiusPct) {
+  const rad = (angleDeg * Math.PI) / 180;
+  return {
+    x: 50 + Math.cos(rad) * radiusPct,
+    y: 50 + Math.sin(rad) * radiusPct,
+  };
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+export default function FanRegulator({ sections, activeIndex, onSelect }) {
+  const [pos, setPos] = useState(activeIndex);
+  const posRef = useRef(activeIndex);
+  const rafRef = useRef(null);
+
+  // Animate the dial position along the arc (not straight chords) so every
+  // label glides around the circle and keeps its spacing the whole way.
+  useEffect(() => {
+    const target = activeIndex;
+    const start = posRef.current;
+    const distance = Math.abs(target - start);
+
+    clearAnimationFrame(rafRef);
+
+    if (distance < 0.0005) {
+      posRef.current = target;
+      return;
+    }
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reducedMotion) {
+      rafRef.current = requestAnimationFrame(() => {
+        posRef.current = target;
+        setPos(target);
+      });
+      return () => cancelAnimationFrame(rafRef.current);
+    }
+
+    const duration = Math.min(900, 220 + distance * 260);
+    let startTime;
+
+    const step = (now) => {
+      if (startTime === undefined) startTime = now;
+      const t = Math.min(1, (now - startTime) / duration);
+      const value = start + (target - start) * easeOutCubic(t);
+      posRef.current = value;
+      setPos(value);
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(step);
+      } else {
+        posRef.current = target;
+        setPos(target);
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [activeIndex]);
+
+  return (
+    <nav
+      aria-label="Sections"
+      className="relative aspect-square w-full select-none [container-type:inline-size]"
+    >
+      {/* Plain circle */}
+      <div className="abyss-dial-plate absolute inset-[19%] rounded-full">
+        <div className="abyss-dial-ring absolute inset-[6%] rounded-full" />
+      </div>
+
+      {/* Links: the active one sits at the anchor, previous ones move upward,
+          the next ones wait below along the arc. Each label tilts toward the
+          circle center so the text gently follows the curve. */}
+      {sections.map((section, i) => {
+        const offset = i - pos;
+        const angle = ANCHOR_ANGLE - travelForOffset(offset);
+        const { x, y } = polar(angle, LABEL_RING);
+        const rotation = clamp(-offset * TILT_PER_SLOT, -MAX_TILT, MAX_TILT);
+        const isActive = i === activeIndex;
+        const distance = Math.abs(offset);
+        const dim = Math.max(0.35, 0.62 - distance * 0.06);
+        const emphasis = Math.max(0, 1 - distance);
+        const opacity = dim + (1 - dim) * emphasis;
+
+        return (
+          <button
+            key={section.id}
+            type="button"
+            onClick={() => onSelect(i)}
+            aria-current={isActive ? "true" : undefined}
+            className={`absolute left-0 top-0 z-10 cursor-pointer whitespace-nowrap text-[11px] leading-none tracking-wide sm:text-sm lg:text-base ${
+              isActive
+                ? "abyss-nav-active font-bold text-primary"
+                : "font-normal text-base-content hover:!opacity-80"
+            }`}
+            style={{
+              transform: `translate(calc(${x.toFixed(3)}cqw - 50%), calc(${y.toFixed(3)}cqw - 50%)) rotate(${rotation.toFixed(2)}deg)`,
+              opacity: opacity.toFixed(3),
+              willChange: "transform, opacity",
+            }}
+          >
+            {section.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+function clearAnimationFrame(ref) {
+  if (ref.current != null) {
+    cancelAnimationFrame(ref.current);
+    ref.current = null;
+  }
+}
