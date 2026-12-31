@@ -291,11 +291,15 @@ body {
 }
 
 /* Below md the dial is hidden and the mobile hamburger takes over:
-   the card is a plain rounded panel and the page scrolls normally. */
+   the six section pages stack up and snap into place one page at a time. */
 @media (max-width: 767px) {
-  .slide-card-mask {
-    -webkit-mask-image: none;
-    mask-image: none;
+  html:has(.portfolio-root) {
+    scroll-snap-type: y mandatory;
+  }
+
+  .mobile-page {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 }
 

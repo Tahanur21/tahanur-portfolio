@@ -19,6 +19,20 @@ const SECTIONS = [
   { id: "contact", label: "Contact" },
 ];
 
+// Pick the right slide component for a section id.
+function SectionSlide({ id, direction, onNavigate }) {
+  if (id === "home") {
+    return <HomeSlide direction={direction} onNavigate={onNavigate} />;
+  }
+  if (id === "about") {
+    return <AboutSlide direction={direction} onNavigate={onNavigate} />;
+  }
+  if (id === "skills") return <SkillsSlide direction={direction} />;
+  if (id === "projects") return <ProjectsSlide direction={direction} />;
+  if (id === "education") return <EducationSlide direction={direction} />;
+  return <ContactSlide direction={direction} />;
+}
+
 const WHEEL_STEP_THRESHOLD = 40; // accumulated deltaY needed to turn one step
 const TURN_LOCK_MS = 380; // minimum time between two wheel-driven steps
 
@@ -38,10 +52,6 @@ export default function Portfolio() {
     setDirection(clamped > indexRef.current ? "next" : "prev");
     indexRef.current = clamped;
     setIndex(clamped);
-    // On mobile the page scrolls as a normal document, so start each section at the top.
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      window.scrollTo({ top: 0 });
-    }
     lockedRef.current = true;
     clearTimeout(lockTimerRef.current);
     lockTimerRef.current = setTimeout(() => {
@@ -56,6 +66,34 @@ export default function Portfolio() {
     },
     [goTo],
   );
+
+  // Mobile: the six sections are stacked pages, so links scroll to the page instead.
+  const goToPage = useCallback((target) => {
+    const clamped = Math.min(SECTIONS.length - 1, Math.max(0, target));
+    const page = document.querySelectorAll("[data-mobile-page]")[clamped];
+    page?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  // Mobile: keep the active section in sync with the page currently in view.
+  useEffect(() => {
+    const pages = document.querySelectorAll("[data-mobile-page]");
+    if (!pages.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const next = Number(entry.target.dataset.mobilePage);
+          indexRef.current = next;
+          setIndex(next);
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+
+    pages.forEach((page) => observer.observe(page));
+    return () => observer.disconnect();
+  }, []);
 
   // Wheel and arrow keys turn the regulator on desktop only; below md the page scrolls.
   useEffect(() => {
@@ -107,31 +145,45 @@ export default function Portfolio() {
   const active = SECTIONS[index];
 
   return (
-    <main className="portfolio-root relative flex min-h-dvh w-full flex-col overflow-x-clip text-base-content md:h-dvh md:overflow-hidden">
+    <main className="portfolio-root relative min-h-dvh w-full overflow-x-clip text-base-content md:h-dvh md:overflow-hidden">
       <MobileNav
         sections={SECTIONS}
         activeIndex={index}
-        onSelect={goTo}
+        onSelect={goToPage}
         theme={theme}
         onThemeChange={setTheme}
       />
 
-      {/* Slide card: flows under the mobile header, or leaves room for the dial from md up */}
-      <div className="slide-panel slide-shadow relative mx-3 mb-3 mt-16 flex flex-1 flex-col sm:mx-6 sm:mb-6 sm:mt-[4.5rem] md:absolute md:bottom-6 md:left-6 md:top-6 md:m-0">
-        <div className="slide-card-mask abyss-card flex w-full flex-1 flex-col rounded-[1.75rem] px-4 py-3 sm:rounded-[2.5rem] sm:px-8 md:overflow-hidden md:py-0 md:pl-8 md:pr-[calc(0.29*var(--dial-w)+1.75rem)]">
-          {active.id === "home" ? (
-            <HomeSlide direction={direction} onNavigate={goTo} />
-          ) : active.id === "about" ? (
-            <AboutSlide direction={direction} onNavigate={goTo} />
-          ) : active.id === "skills" ? (
-            <SkillsSlide direction={direction} />
-          ) : active.id === "projects" ? (
-            <ProjectsSlide direction={direction} />
-          ) : active.id === "education" ? (
-            <EducationSlide direction={direction} />
-          ) : (
-            <ContactSlide direction={direction} />
-          )}
+      {/* Mobile: all sections stacked as full pages, so the site scrolls page after page */}
+      <div className="md:hidden">
+        {SECTIONS.map((section, i) => (
+          <section
+            key={section.id}
+            data-mobile-page={i}
+            aria-label={`${section.label} page`}
+            className="mobile-page flex min-h-dvh flex-col px-3 pb-3 pt-16"
+          >
+            <div className="slide-shadow flex flex-1 flex-col">
+              <div className="abyss-card flex flex-1 flex-col rounded-[1.75rem] px-4 py-3">
+                <SectionSlide
+                  id={section.id}
+                  direction={direction}
+                  onNavigate={goToPage}
+                />
+              </div>
+            </div>
+          </section>
+        ))}
+      </div>
+
+      {/* Desktop slide card: leaves room for the dial on the right */}
+      <div className="slide-panel slide-shadow hidden md:absolute md:bottom-6 md:left-6 md:top-6 md:flex md:flex-col">
+        <div className="slide-card-mask abyss-card flex w-full flex-1 flex-col overflow-hidden rounded-[2.5rem] py-0 pl-8 pr-[calc(0.29*var(--dial-w)+1.75rem)]">
+          <SectionSlide
+            id={active.id}
+            direction={direction}
+            onNavigate={goTo}
+          />
         </div>
       </div>
 

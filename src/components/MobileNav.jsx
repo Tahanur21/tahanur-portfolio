@@ -28,7 +28,6 @@ export default function MobileNav({
   const selectSection = (index) => {
     onSelect(index);
     setOpen(false);
-    window.scrollTo({ top: 0 });
   };
 
   return (
