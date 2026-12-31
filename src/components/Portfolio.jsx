@@ -5,6 +5,7 @@ import FanRegulator from "@/components/FanRegulator";
 import HomeSlide from "@/components/HomeSlide";
 import AboutSlide from "@/components/AboutSlide";
 import SkillsSlide from "@/components/SkillsSlide";
+import ProjectsSlide from "@/components/ProjectsSlide";
 
 const SECTIONS = [
   { id: "home", label: "Home" },
@@ -102,6 +103,8 @@ export default function Portfolio() {
             <AboutSlide direction={direction} onNavigate={goTo} />
           ) : active.id === "skills" ? (
             <SkillsSlide direction={direction} />
+          ) : active.id === "projects" ? (
+            <ProjectsSlide direction={direction} />
           ) : (
             /* Placeholder slides for the remaining sections */
             <h1
