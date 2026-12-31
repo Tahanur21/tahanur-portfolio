@@ -7,6 +7,7 @@ import AboutSlide from "@/components/AboutSlide";
 import SkillsSlide from "@/components/SkillsSlide";
 import ProjectsSlide from "@/components/ProjectsSlide";
 import EducationSlide from "@/components/EducationSlide";
+import ContactSlide from "@/components/ContactSlide";
 
 const SECTIONS = [
   { id: "home", label: "Home" },
@@ -109,17 +110,7 @@ export default function Portfolio() {
           ) : active.id === "education" ? (
             <EducationSlide direction={direction} />
           ) : (
-            /* Placeholder slides for the remaining sections */
-            <h1
-              key={active.id}
-              className={`abyss-heading-gradient text-center text-2xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-8xl ${
-                direction === "next"
-                  ? "section-enter-next"
-                  : "section-enter-prev"
-              }`}
-            >
-              {active.label}
-            </h1>
+            <ContactSlide direction={direction} />
           )}
         </div>
       </div>
