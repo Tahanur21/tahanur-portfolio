@@ -12,7 +12,7 @@ const THEMES = [
   { id: "light", label: "Light", color: "#422ad5", angle: 180 }, // 9 o'clock
   { id: "holonoir", label: "Holo Noir", color: "#ff4fd8", angle: 120 }, // 7 o'clock
 ];
-const THEME_RING = 20; // radius (in % of the whole dial box), inside the plate
+const THEME_RING = 18; // radius (in % of the whole dial box), inside the plate
 
 // Degrees between consecutive links, starting from the active one.
 // The gaps grow as the links travel toward the top/bottom of the circle so
@@ -61,8 +61,33 @@ export default function FanRegulator({
   onThemeChange,
 }) {
   const [pos, setPos] = useState(activeIndex);
+  const [nearTheme, setNearTheme] = useState(null);
   const posRef = useRef(activeIndex);
   const rafRef = useRef(null);
+  const navRef = useRef(null);
+
+  // Light up the theme dot the cursor is close to, before it lands on the dot.
+  const handlePointerMove = (event) => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const rect = nav.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    const reach = Math.max(24, rect.width * 0.09); // how close counts as "near"
+    let nearest = null;
+    let nearestDist = reach;
+    for (const item of THEMES) {
+      const { x, y } = polar(item.angle, THEME_RING);
+      const dx = (x / 100) * rect.width - px;
+      const dy = (y / 100) * rect.height - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearest = item.id;
+      }
+    }
+    setNearTheme((prev) => (prev === nearest ? prev : nearest));
+  };
 
   // Animate the dial position along the arc (not straight chords) so every
   // label glides around the circle and keeps its spacing the whole way.
@@ -113,7 +138,10 @@ export default function FanRegulator({
 
   return (
     <nav
+      ref={navRef}
       aria-label="Sections"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setNearTheme(null)}
       className="relative aspect-square w-full select-none [container-type:inline-size]"
     >
       {/* Plain circle */}
@@ -121,11 +149,15 @@ export default function FanRegulator({
         <div className="abyss-dial-ring absolute inset-[6%] rounded-full" />
       </div>
 
-      {/* Theme switcher dots at 11, 9 and 7 o'clock: active dot is bold with a glow,
-          the rest stay normal with an outline so they show on every theme surface */}
+      {/* Theme switcher dots at 11, 9 and 7 o'clock: active dot is bold,
+          a dot near the cursor grows and glows */}
       {THEMES.map((item) => {
         const isActive = item.id === theme;
+        const isNear = item.id === nearTheme;
         const { x, y } = polar(item.angle, THEME_RING);
+        const ring =
+          "0 0 0 1.5px color-mix(in oklab, var(--color-base-content) 55%, transparent)";
+        const glow = `0 0 14px ${item.color}, 0 0 0 2px color-mix(in oklab, ${item.color} 45%, transparent), 0 0 0 2.5px color-mix(in oklab, var(--color-base-content) 30%, transparent)`;
         return (
           <button
             key={item.id}
@@ -134,21 +166,26 @@ export default function FanRegulator({
             aria-label={`Switch to ${item.label} theme`}
             aria-pressed={isActive}
             title={`${item.label} theme`}
-            className={`absolute left-0 top-0 z-10 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full transition-all duration-200 ${
-              isActive
-                ? "h-3 w-3 opacity-100"
-                : "h-2 w-2 opacity-85 hover:opacity-100"
-            }`}
+            className="absolute left-0 top-0 z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full"
             style={{
               // Rounded so server and client render the same inline style.
               left: `${x.toFixed(3)}%`,
               top: `${y.toFixed(3)}%`,
-              backgroundColor: item.color,
-              boxShadow: isActive
-                ? `0 0 10px ${item.color}, 0 0 0 2px color-mix(in oklab, ${item.color} 35%, transparent)`
-                : `0 0 0 1.5px color-mix(in oklab, var(--color-base-content) 55%, transparent)`,
             }}
-          />
+          >
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none rounded-full transition-all duration-200 ${
+                isActive ? "h-4 w-4" : "h-3 w-3"
+              } ${
+                isNear ? (isActive ? "scale-110" : "scale-[1.35]") : "scale-100"
+              } ${isActive || isNear ? "opacity-100" : "opacity-90"}`}
+              style={{
+                backgroundColor: item.color,
+                boxShadow: isActive || isNear ? glow : ring,
+              }}
+            />
+          </button>
         );
       })}
 
