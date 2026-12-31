@@ -181,7 +181,7 @@ export default function ProjectsSlide({ direction }) {
 
   return (
     <div
-      className={`h-full w-full ${
+      className={`relative h-full w-full ${
         direction === "next" ? "section-enter-next" : "section-enter-prev"
       }`}
     >
@@ -327,7 +327,7 @@ export default function ProjectsSlide({ direction }) {
               className="carousel-item h-full w-full"
               inert={slide !== current}
             >
-              <div className="mx-auto flex h-full w-full max-w-4xl flex-col justify-center gap-3 py-3 sm:gap-4 sm:py-4 md:gap-3 lg:gap-5">
+              <div className="mx-auto flex h-full w-full max-w-4xl flex-col justify-center gap-3 pb-11 pt-3 sm:gap-4 sm:pt-4 md:gap-3 lg:gap-5 lg:pb-12">
                 {/* Top bar */}
                 <div className="flex items-center justify-between gap-2">
                   <button
@@ -437,51 +437,53 @@ export default function ProjectsSlide({ direction }) {
                     </div>
                   </div>
                 </div>
-
-                {/* Carousel controls */}
-                <div className="flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    aria-label="Previous slide"
-                    onClick={() => goToSlide(current - 1)}
-                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-base-content/15 bg-base-100/50 text-base-content/75 transition hover:border-primary/50 hover:text-primary lg:h-8 lg:w-8"
-                  >
-                    <LuChevronLeft aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                  <div className="flex items-center gap-1.5">
-                    {[0, ...PROJECTS.map((_, i) => i + 1)].map((dot) => (
-                      <button
-                        key={dot}
-                        type="button"
-                        aria-label={
-                          dot === 0
-                            ? "Projects overview"
-                            : `Open project ${dot}`
-                        }
-                        aria-current={slide === dot ? "true" : undefined}
-                        onClick={() => goToSlide(dot)}
-                        className={`h-1.5 cursor-pointer rounded-full transition-all ${
-                          slide === dot
-                            ? "w-4 bg-primary"
-                            : "w-1.5 bg-base-content/25 hover:bg-base-content/50"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Next slide"
-                    onClick={() => goToSlide(current + 1)}
-                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-base-content/15 bg-base-100/50 text-base-content/75 transition hover:border-primary/50 hover:text-primary lg:h-8 lg:w-8"
-                  >
-                    <LuChevronRight aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                </div>
               </div>
             </section>
           );
         })}
       </div>
+
+      {/* Fixed carousel controls: only shown on detail slides so they never move */}
+      {slide > 0 && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
+          <div className="pointer-events-auto flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Previous slide"
+              onClick={() => goToSlide(slide - 1)}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-base-content/15 bg-base-100/60 text-base-content/75 backdrop-blur-sm transition hover:border-primary/50 hover:text-primary lg:h-8 lg:w-8"
+            >
+              <LuChevronLeft aria-hidden="true" className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-1.5">
+              {[0, ...PROJECTS.map((_, i) => i + 1)].map((dot) => (
+                <button
+                  key={dot}
+                  type="button"
+                  aria-label={
+                    dot === 0 ? "Projects overview" : `Open project ${dot}`
+                  }
+                  aria-current={slide === dot ? "true" : undefined}
+                  onClick={() => goToSlide(dot)}
+                  className={`h-1.5 cursor-pointer rounded-full transition-all ${
+                    slide === dot
+                      ? "w-4 bg-primary"
+                      : "w-1.5 bg-base-content/25 hover:bg-base-content/50"
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label="Next slide"
+              onClick={() => goToSlide(slide + 1)}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-base-content/15 bg-base-100/60 text-base-content/75 backdrop-blur-sm transition hover:border-primary/50 hover:text-primary lg:h-8 lg:w-8"
+            >
+              <LuChevronRight aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
