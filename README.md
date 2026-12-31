@@ -4,6 +4,10 @@ Personal portfolio of **Md. Tahanur Islam** — frontend developer building towa
 
 A single-page Next.js portfolio with a fan-regulator style half-circle navigation dial fixed on the right edge. Sections slide past like a deck instead of scrolling.
 
+## Live
+
+[tahanur-portfolio-live.vercel.app](https://tahanur-portfolio-live.vercel.app)
+
 ## Sections
 
 - **Home** — intro, portrait and tech pills
