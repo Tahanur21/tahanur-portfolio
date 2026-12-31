@@ -24,6 +24,7 @@ const TURN_LOCK_MS = 380; // minimum time between two wheel-driven steps
 export default function Portfolio() {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState("next");
+  const [theme, setTheme] = useState("abyss");
   const indexRef = useRef(0);
   const lockedRef = useRef(false);
   const wheelAccumRef = useRef(0);
@@ -89,6 +90,11 @@ export default function Portfolio() {
     };
   }, [turn]);
 
+  // Keep the document theme in sync with the selected theme dot in the dial.
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
   const active = SECTIONS[index];
 
   return (
@@ -124,6 +130,8 @@ export default function Portfolio() {
           sections={SECTIONS}
           activeIndex={index}
           onSelect={goTo}
+          theme={theme}
+          onThemeChange={setTheme}
         />
       </div>
     </main>

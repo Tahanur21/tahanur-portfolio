@@ -1,6 +1,42 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: abyss --default;
+  themes: abyss --default, light;
+}
+
+/* Holo Noir: custom cyberpunk theme from #0A0F1E, #B8B8FF, #FF4FD8, #2EF9B6, #2A2F45 */
+@plugin "daisyui/theme" {
+  name: "holonoir";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #2a2f45;
+  --color-base-200: #141a2f;
+  --color-base-300: #0a0f1e;
+  --color-base-content: #e6e6ff;
+  --color-primary: #ff4fd8;
+  --color-primary-content: #0a0f1e;
+  --color-secondary: #b8b8ff;
+  --color-secondary-content: #0a0f1e;
+  --color-accent: #2ef9b6;
+  --color-accent-content: #0a0f1e;
+  --color-neutral: #2a2f45;
+  --color-neutral-content: #b8b8ff;
+  --color-info: #2ef9b6;
+  --color-info-content: #0a0f1e;
+  --color-success: #2ef9b6;
+  --color-success-content: #0a0f1e;
+  --color-warning: #ffd166;
+  --color-warning-content: #0a0f1e;
+  --color-error: #ff5c7a;
+  --color-error-content: #0a0f1e;
+  --radius-selector: 2rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
 }
 
 /* Section slide-in animations (direction-aware) */
@@ -252,4 +288,32 @@ body {
     transparent calc(100% - 1px),
     #000 100%
   );
+}
+
+/* Light theme: softer shadows so the bright surfaces don't look muddy */
+[data-theme="light"] .slide-shadow {
+  filter: drop-shadow(0 24px 60px rgb(15 23 42 / 0.16))
+    drop-shadow(0 4px 16px rgb(15 23 42 / 0.1))
+    drop-shadow(0 0 36px color-mix(in oklab, var(--color-primary) 10%, transparent));
+}
+
+[data-theme="light"] .abyss-dial-plate {
+  box-shadow:
+    0 0 70px color-mix(in oklab, var(--color-primary) 12%, transparent),
+    0 22px 50px rgb(15 23 42 / 0.18),
+    inset 0 1px 0 color-mix(in oklab, white 70%, transparent);
+}
+
+[data-theme="light"] .abyss-nav-active {
+  text-shadow: 0 0 18px
+    color-mix(in oklab, var(--color-primary) 30%, transparent);
+}
+
+/* Holo Noir: stronger neon glow around the slide card */
+[data-theme="holonoir"] .slide-shadow {
+  filter: drop-shadow(0 28px 70px rgb(0 0 0 / 0.6))
+    drop-shadow(0 4px 18px rgb(0 0 0 / 0.45))
+    drop-shadow(
+      0 0 42px color-mix(in oklab, var(--color-primary) 22%, transparent)
+    );
 }

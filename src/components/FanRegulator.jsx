@@ -5,6 +5,13 @@ import { useEffect, useRef, useState } from "react";
 const ANCHOR_ANGLE = 180; // where the active link sits (directly left of the circle center)
 const LABEL_RING = 46; // radius (in % of the whole dial box) where the link names sit
 
+// Theme dots inside the dial: each dot shows that theme's primary colour.
+const THEMES = [
+  { id: "abyss", label: "Abyss", color: "#bdff00" },
+  { id: "light", label: "Light", color: "#422ad5" },
+  { id: "holonoir", label: "Holo Noir", color: "#ff4fd8" },
+];
+
 // Degrees between consecutive links, starting from the active one.
 // The gaps grow as the links travel toward the top/bottom of the circle so
 // the vertical rhythm stays even (sin compresses the spacing near 90deg).
@@ -44,7 +51,13 @@ function clamp(value, min, max) {
 
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
-export default function FanRegulator({ sections, activeIndex, onSelect }) {
+export default function FanRegulator({
+  sections,
+  activeIndex,
+  onSelect,
+  theme,
+  onThemeChange,
+}) {
   const [pos, setPos] = useState(activeIndex);
   const posRef = useRef(activeIndex);
   const rafRef = useRef(null);
@@ -104,6 +117,34 @@ export default function FanRegulator({ sections, activeIndex, onSelect }) {
       {/* Plain circle */}
       <div className="abyss-dial-plate absolute inset-[19%] rounded-full">
         <div className="abyss-dial-ring absolute inset-[6%] rounded-full" />
+      </div>
+
+      {/* Theme switcher dots: active dot is bigger with a glow, the rest stay small */}
+      <div className="absolute left-[32%] top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2">
+        {THEMES.map((item) => {
+          const isActive = item.id === theme;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onThemeChange(item.id)}
+              aria-label={`Switch to ${item.label} theme`}
+              aria-pressed={isActive}
+              title={`${item.label} theme`}
+              className={`cursor-pointer rounded-full transition-all duration-200 ${
+                isActive
+                  ? "h-2.5 w-2.5 opacity-100"
+                  : "h-1.5 w-1.5 opacity-65 hover:opacity-100"
+              }`}
+              style={{
+                backgroundColor: item.color,
+                boxShadow: isActive
+                  ? `0 0 10px ${item.color}, 0 0 0 2px color-mix(in oklab, ${item.color} 32%, transparent)`
+                  : `inset 0 0 0 1px rgb(255 255 255 / 0.28)`,
+              }}
+            />
+          );
+        })}
       </div>
 
       {/* Links: the active one sits at the anchor, previous ones move upward,
