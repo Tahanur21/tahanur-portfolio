@@ -18,11 +18,12 @@ const STACK_TAGS = [
 export default function HomeSlide({ direction, onNavigate }) {
   return (
     <div
-      className={`mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-4 py-3 sm:gap-5 sm:py-4 ${
+      className={`mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-2 py-2 sm:gap-5 sm:py-4 ${
         direction === "next" ? "section-enter-next" : "section-enter-prev"
       }`}
     >
-      <div className="flex items-center justify-center gap-4">
+      {/* Mobile: portrait on top, text below; from md up: text left, portrait right */}
+      <div className="flex w-full flex-1 flex-col-reverse items-center justify-center gap-3 sm:gap-4 md:flex-none md:flex-row">
         {/* Text block */}
         <div className="min-w-0 flex-1 max-w-xl">
           <p className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-primary backdrop-blur-sm sm:text-[11px]">
@@ -90,15 +91,15 @@ export default function HomeSlide({ direction, onNavigate }) {
           </div>
         </div>
 
-        {/* Portrait */}
-        <div className="relative hidden aspect-[4/5] w-36 shrink-0 md:block lg:w-60 xl:w-72">
+        {/* Portrait: stacked above the text on small devices, beside it from md up */}
+        <div className="relative block aspect-[4/5] w-36 shrink-0 sm:w-48 md:w-36 lg:w-60 xl:w-72">
           <div className="abyss-photo-ring absolute -inset-2.5 rounded-[2rem]" />
           <div className="relative h-full w-full overflow-hidden rounded-[1.65rem] border border-base-100/70 bg-base-200 shadow-inner">
             <Image
               src="/profile.jpg"
               alt="Tahanur Islam"
               fill
-              sizes="(min-width: 1280px) 288px, (min-width: 1024px) 240px, 144px"
+              sizes="(min-width: 1280px) 288px, (min-width: 1024px) 240px, (min-width: 768px) 144px, (min-width: 640px) 192px, 144px"
               className="object-cover object-center"
             />
           </div>
