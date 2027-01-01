@@ -167,53 +167,46 @@ function ProjectLinks({ name, live, code }) {
   );
 }
 
-// Helix geometry: 9 cards (3 loops) on desktop, 6 smaller cards on phones.
-const HELIX_LARGE = {
-  copies: 3,
-  step: 40,
-  rise: 38,
-  radius: 170,
-  perspective: 1200,
-  start: 40,
-};
-const HELIX_SMALL = {
-  copies: 2,
-  step: 60,
-  rise: 56,
-  radius: 96,
-  perspective: 900,
-  start: -30,
-};
+// Barrel geometry per screen size: cards sit around an upright cylinder.
+// Bigger screens get 9 cards (3 loops, 40 deg apart); phones get 6 cards (60 deg apart).
+const BARREL_TILT = -8; // slight camera tilt so it reads as a barrel seen from above
+const BARREL_CONFIGS = [
+  { min: 1280, copies: 3, step: 40, radius: 230, perspective: 1100, start: 40 },
+  { min: 1024, copies: 3, step: 40, radius: 230, perspective: 1050, start: 40 },
+  { min: 768, copies: 3, step: 40, radius: 175, perspective: 950, start: 40 },
+  { min: 640, copies: 2, step: 60, radius: 130, perspective: 850, start: -30 },
+  { min: 0, copies: 2, step: 60, radius: 110, perspective: 800, start: -30 },
+];
 
-// Small-screen media query hook (server renders the desktop config first).
-function subscribeSmall(onChange) {
-  const query = window.matchMedia("(max-width: 767px)");
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+// Pick the barrel size for the current window width (widest config on the server).
+function subscribeResize(onChange) {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
 }
-function useIsSmall() {
+function useBarrelConfig() {
   return useSyncExternalStore(
-    subscribeSmall,
-    () => window.matchMedia("(max-width: 767px)").matches,
-    () => false,
+    subscribeResize,
+    () =>
+      BARREL_CONFIGS.find((config) => window.innerWidth >= config.min) ??
+      BARREL_CONFIGS[0],
+    () => BARREL_CONFIGS[0],
   );
 }
 
-// One card on the vertical spiral: each step turns a little more and sits a little higher.
-function HelixCard({ project, index, center, config, rotate, onDetails }) {
-  const { step, rise, radius, start } = config;
+// One card on the barrel wall: every card sits at the same height around the cylinder.
+function BarrelCard({ project, index, center, config, rotate, onDetails }) {
+  const { step, radius, start } = config;
   const Icon = project.Icon;
 
-  // Shared angle helper: helix offset + start + live rotation.
+  // Shared angle helper: barrel position + start + live rotation.
   const angleAt = (rotation) => (index - center) * step + rotation + start;
 
-  // Front-facing cards move closer, grow and sit on top.
+  // Front cards face the viewer, grow and sit on top; side cards turn away and shrink.
   const transform = useTransform(rotate, (rotation) => {
     const angle = angleAt(rotation);
     const front = (Math.cos((angle * Math.PI) / 180) + 1) / 2;
     const scale = 0.72 + 0.28 * front;
-    const y = (index - center) * rise;
-    return `translate(-50%, -50%) translateY(${y.toFixed(1)}px) rotateY(${angle.toFixed(2)}deg) translateZ(${radius}px) scale(${scale.toFixed(3)})`;
+    return `translate(-50%, -50%) rotateX(${BARREL_TILT}deg) rotateY(${angle.toFixed(2)}deg) translateZ(${radius}px) scale(${scale.toFixed(3)})`;
   });
   // Only cards near the sides fade out, so front cards stay solid (no see-through overlap).
   const opacity = useTransform(rotate, (rotation) => {
@@ -227,7 +220,7 @@ function HelixCard({ project, index, center, config, rotate, onDetails }) {
   return (
     <motion.article
       style={{ transform, opacity, zIndex, backfaceVisibility: "hidden" }}
-      className="absolute left-1/2 top-1/2 w-40 overflow-hidden rounded-2xl border border-base-content/15 bg-base-100 shadow-2xl sm:w-44 lg:w-52 xl:w-56"
+      className="absolute left-1/2 top-[42%] w-40 overflow-hidden rounded-2xl border border-base-content/15 bg-base-100 shadow-2xl sm:w-44 lg:w-52 xl:w-56"
     >
       {/* Screenshot: real image once added, icon placeholder until then */}
       <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-base-content/10 bg-base-200">
@@ -280,11 +273,10 @@ function HelixCard({ project, index, center, config, rotate, onDetails }) {
   );
 }
 
-// 3D helix carousel: slowly spins, pauses on hover, drag or swipe to rotate.
-function ProjectHelix({ active, onDetails }) {
-  const isSmall = useIsSmall();
+// 3D barrel showcase: slowly spins, pauses on hover, drag or swipe to rotate.
+function BarrelShowcase({ active, onDetails }) {
+  const config = useBarrelConfig();
   const reduceMotion = useReducedMotion();
-  const config = isSmall ? HELIX_SMALL : HELIX_LARGE;
   const items = Array.from({ length: config.copies }, () => PROJECTS).flat();
   const center = (items.length - 1) / 2;
 
@@ -326,7 +318,7 @@ function ProjectHelix({ active, onDetails }) {
     const dy = event.clientY - drag.startY;
     if (!drag.active) {
       if (Math.hypot(dx, dy) < 6) return;
-      // Touch: vertical swipes stay for page scrolling, only sideways drags turn the helix.
+      // Touch: vertical swipes stay for page scrolling, only sideways drags turn the barrel.
       if (event.pointerType !== "mouse" && Math.abs(dy) > Math.abs(dx)) {
         dragRef.current = null;
         return;
@@ -345,7 +337,7 @@ function ProjectHelix({ active, onDetails }) {
     <div
       ref={viewportRef}
       role="group"
-      aria-label="Project helix, drag sideways to rotate"
+      aria-label="Project barrel showcase, drag sideways to rotate"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endDrag}
@@ -356,7 +348,7 @@ function ProjectHelix({ active, onDetails }) {
       onPointerLeave={() => {
         pausedRef.current = false;
       }}
-      className="helix-viewport relative h-[330px] w-full shrink-0 cursor-grab touch-pan-y select-none overflow-hidden active:cursor-grabbing sm:h-[350px] md:h-[300px] lg:h-[350px] xl:h-[380px]"
+      className="relative h-[270px] w-full shrink-0 cursor-grab touch-pan-y select-none overflow-hidden active:cursor-grabbing sm:h-[300px] md:h-[315px] lg:h-[380px]"
     >
       {/* Perspective lives here (flat context) so the highest zIndex card always paints on top */}
       <div
@@ -364,7 +356,7 @@ function ProjectHelix({ active, onDetails }) {
         style={{ perspective: `${config.perspective}px` }}
       >
         {items.map((project, index) => (
-          <HelixCard
+          <BarrelCard
             key={index}
             project={project}
             index={index}
@@ -427,8 +419,8 @@ export default function ProjectsSlide({ direction, active = true }) {
               </h1>
             </div>
 
-            {/* 3D helix carousel of project cards; spins only while this slide is visible */}
-            <ProjectHelix
+            {/* 3D barrel showcase of project cards; spins only while this slide is visible */}
+            <BarrelShowcase
               active={active && slide === 0}
               onDetails={(projectIndex) => goToSlide(projectIndex + 1)}
             />

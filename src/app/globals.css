@@ -290,24 +290,6 @@ body {
   );
 }
 
-/* Soft top/bottom fade for the 3D project helix */
-.helix-viewport {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    black 7%,
-    black 93%,
-    transparent
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    black 7%,
-    black 93%,
-    transparent
-  );
-}
-
 /* Below md the dial is hidden and the mobile hamburger takes over:
    the six section pages stack up and snap into place one page at a time. */
 @media (max-width: 767px) {
