@@ -1,7 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
+import {
+  motion,
+  useAnimationFrame,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "motion/react";
 import {
   LuArrowLeft,
   LuArrowRight,
@@ -59,6 +66,7 @@ const PROJECTS = [
     live: "https://visionary-blini-caa455.netlify.app",
     code: "https://github.com/Tahanur21/Nilami_BD",
     image: null,
+    short: "Bangladesh auction marketplace — watch free, bid.",
   },
   {
     name: "The Dragon News",
@@ -85,6 +93,7 @@ const PROJECTS = [
     live: "https://dragon-new-project-c4784.web.app",
     code: "https://github.com/Tahanur21/Dragon-news-project",
     image: null,
+    short: "News portal with categories, ticker and Firebase login.",
   },
   {
     name: "Academic Schedule Management System",
@@ -112,6 +121,7 @@ const PROJECTS = [
     live: null,
     code: "https://github.com/Tahanur21/Schedule_DB",
     image: null,
+    short: "Class scheduler with admin, teacher and student panels.",
   },
 ];
 
@@ -150,14 +160,226 @@ function ProjectLinks({ name, live, code }) {
           className="inline-flex items-center gap-1 rounded-full border border-base-content/15 bg-base-100/50 px-1.5 py-1 text-[9px] font-semibold text-base-content/80 transition hover:border-secondary/50 hover:text-secondary lg:px-2 lg:text-[10px] xl:text-[11px]"
         >
           <SiGithub aria-hidden="true" className="h-2.5 w-2.5" />
-          Code
+          GitHub
         </a>
       )}
     </>
   );
 }
 
-export default function ProjectsSlide({ direction }) {
+// Helix geometry: 9 cards (3 loops) on desktop, 6 smaller cards on phones.
+const HELIX_LARGE = {
+  copies: 3,
+  step: 40,
+  rise: 38,
+  radius: 170,
+  perspective: 1200,
+  start: 40,
+};
+const HELIX_SMALL = {
+  copies: 2,
+  step: 60,
+  rise: 56,
+  radius: 96,
+  perspective: 900,
+  start: -30,
+};
+
+// Small-screen media query hook (server renders the desktop config first).
+function subscribeSmall(onChange) {
+  const query = window.matchMedia("(max-width: 767px)");
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+function useIsSmall() {
+  return useSyncExternalStore(
+    subscribeSmall,
+    () => window.matchMedia("(max-width: 767px)").matches,
+    () => false,
+  );
+}
+
+// One card on the vertical spiral: each step turns a little more and sits a little higher.
+function HelixCard({ project, index, center, config, rotate, onDetails }) {
+  const { step, rise, radius, start } = config;
+  const Icon = project.Icon;
+
+  // Shared angle helper: helix offset + start + live rotation.
+  const angleAt = (rotation) => (index - center) * step + rotation + start;
+
+  // Front-facing cards move closer, grow and sit on top.
+  const transform = useTransform(rotate, (rotation) => {
+    const angle = angleAt(rotation);
+    const front = (Math.cos((angle * Math.PI) / 180) + 1) / 2;
+    const scale = 0.72 + 0.28 * front;
+    const y = (index - center) * rise;
+    return `translate(-50%, -50%) translateY(${y.toFixed(1)}px) rotateY(${angle.toFixed(2)}deg) translateZ(${radius}px) scale(${scale.toFixed(3)})`;
+  });
+  // Only cards near the sides fade out, so front cards stay solid (no see-through overlap).
+  const opacity = useTransform(rotate, (rotation) => {
+    const cos = Math.cos((angleAt(rotation) * Math.PI) / 180);
+    return Math.min(1, Math.max(0, (cos + 0.02) / 0.55));
+  });
+  const zIndex = useTransform(rotate, (rotation) =>
+    Math.round(100 + 100 * Math.cos((angleAt(rotation) * Math.PI) / 180)),
+  );
+
+  return (
+    <motion.article
+      style={{ transform, opacity, zIndex, backfaceVisibility: "hidden" }}
+      className="absolute left-1/2 top-1/2 w-40 overflow-hidden rounded-2xl border border-base-content/15 bg-base-100 shadow-2xl sm:w-44 lg:w-52 xl:w-56"
+    >
+      {/* Screenshot: real image once added, icon placeholder until then */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-base-content/10 bg-base-200">
+        {project.image ? (
+          <Image
+            src={project.image}
+            alt={`${project.name} screenshot`}
+            fill
+            sizes="(min-width: 1024px) 224px, 176px"
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-base-100/80 via-base-200/40 to-base-300/70 px-2 text-center">
+            <Icon
+              aria-hidden="true"
+              className={`h-5 w-5 lg:h-6 lg:w-6 ${project.accent}`}
+            />
+            <span className="text-[8px] font-medium uppercase tracking-[0.14em] text-base-content/40">
+              Screenshot soon
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Name, one-line description, live + GitHub links, details arrow */}
+      <div className="flex flex-col gap-1 p-2 lg:gap-1.5 lg:p-2.5">
+        <h3 className="line-clamp-2 min-h-[2.5em] text-[11px] font-bold leading-tight text-base-content lg:text-sm">
+          {project.name}
+        </h3>
+        <p className="line-clamp-2 text-[9px] leading-snug text-base-content/65 lg:text-[10.5px]">
+          {project.short}
+        </p>
+        <div className="mt-0.5 flex items-center gap-1">
+          <ProjectLinks
+            name={project.name}
+            live={project.live}
+            code={project.code}
+          />
+          <button
+            type="button"
+            onClick={onDetails}
+            aria-label={`Open ${project.name} details`}
+            className="ml-auto inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-secondary/40 bg-secondary/10 text-secondary transition hover:bg-secondary/20 lg:h-6 lg:w-6"
+          >
+            <LuArrowRight aria-hidden="true" className="h-2.5 w-2.5" />
+          </button>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+// 3D helix carousel: slowly spins, pauses on hover, drag or swipe to rotate.
+function ProjectHelix({ active, onDetails }) {
+  const isSmall = useIsSmall();
+  const reduceMotion = useReducedMotion();
+  const config = isSmall ? HELIX_SMALL : HELIX_LARGE;
+  const items = Array.from({ length: config.copies }, () => PROJECTS).flat();
+  const center = (items.length - 1) / 2;
+
+  const rotate = useMotionValue(0);
+  const pausedRef = useRef(false);
+  const dragRef = useRef(null);
+  const viewportRef = useRef(null);
+
+  // Slow spin (~8 deg/s); paused on hover, while dragging, off screen, or when hidden by CSS.
+  useAnimationFrame((_, delta) => {
+    const hidden = viewportRef.current?.offsetParent === null;
+    if (
+      !active ||
+      hidden ||
+      reduceMotion ||
+      pausedRef.current ||
+      dragRef.current?.active
+    ) {
+      return;
+    }
+    rotate.set(rotate.get() + delta * 0.008);
+  });
+
+  const handlePointerDown = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    dragRef.current = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startRotate: rotate.get(),
+      active: false,
+    };
+  };
+
+  const handlePointerMove = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.active) {
+      if (Math.hypot(dx, dy) < 6) return;
+      // Touch: vertical swipes stay for page scrolling, only sideways drags turn the helix.
+      if (event.pointerType !== "mouse" && Math.abs(dy) > Math.abs(dx)) {
+        dragRef.current = null;
+        return;
+      }
+      drag.active = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    rotate.set(drag.startRotate + dx * 0.35);
+  };
+
+  const endDrag = (event) => {
+    if (dragRef.current?.id === event.pointerId) dragRef.current = null;
+  };
+
+  return (
+    <div
+      ref={viewportRef}
+      role="group"
+      aria-label="Project helix, drag sideways to rotate"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onPointerEnter={() => {
+        pausedRef.current = true;
+      }}
+      onPointerLeave={() => {
+        pausedRef.current = false;
+      }}
+      className="helix-viewport relative h-[330px] w-full shrink-0 cursor-grab touch-pan-y select-none overflow-hidden active:cursor-grabbing sm:h-[350px] md:h-[300px] lg:h-[350px] xl:h-[380px]"
+    >
+      {/* Perspective lives here (flat context) so the highest zIndex card always paints on top */}
+      <div
+        className="absolute inset-0"
+        style={{ perspective: `${config.perspective}px` }}
+      >
+        {items.map((project, index) => (
+          <HelixCard
+            key={index}
+            project={project}
+            index={index}
+            center={center}
+            config={config}
+            rotate={rotate}
+            onDetails={() => onDetails(index % PROJECTS.length)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function ProjectsSlide({ direction, active = true }) {
   const trackRef = useRef(null);
   const [slide, setSlide] = useState(0);
 
@@ -192,7 +414,7 @@ export default function ProjectsSlide({ direction }) {
       >
         {/* Slide 0: Projects overview */}
         <section className="carousel-item w-full" inert={slide !== 0}>
-          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-4 py-3 sm:gap-5 sm:py-4 md:gap-3 lg:gap-5">
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-4 py-3 sm:gap-5 sm:py-4 md:gap-2 md:py-1 lg:gap-3">
             {/* Heading */}
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-primary backdrop-blur-sm sm:text-[11px]">
@@ -205,82 +427,11 @@ export default function ProjectsSlide({ direction }) {
               </h1>
             </div>
 
-            {/* Project cards: compact rows below md, three-column cards from md up */}
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3 md:gap-2 lg:gap-3">
-              {PROJECTS.map(
-                (
-                  { name, type, status, Icon, accent, summary, stack, live, code },
-                  index,
-                ) => (
-                  <article
-                    key={name}
-                    className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-2xl border border-base-content/10 bg-base-100/40 p-2.5 backdrop-blur-sm md:flex-col md:flex-nowrap md:items-stretch md:gap-0 md:p-3 lg:rounded-[1.4rem] lg:p-4 xl:p-5"
-                  >
-                    {/* Icon + status: join the flex row on small screens, top row on md+ */}
-                    <div className="contents md:flex md:items-center md:justify-between md:gap-2">
-                      <span
-                        className={`hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-base-content/10 bg-base-100/60 md:flex md:h-6 md:w-6 lg:h-9 lg:w-9 lg:rounded-xl ${accent}`}
-                      >
-                        <Icon
-                          aria-hidden="true"
-                          className="h-3.5 w-3.5 md:h-3 md:w-3 lg:h-4 lg:w-4"
-                        />
-                      </span>
-                      <StatusPill status={status} className="order-2" />
-                    </div>
-
-                    <h2 className="order-1 min-w-0 flex-1 text-xs font-semibold leading-tight text-base-content md:order-none md:mt-2.5 md:flex-none lg:text-sm xl:text-base">
-                      {name}
-                    </h2>
-                    <p
-                      className={`order-3 w-full text-[9px] font-medium uppercase tracking-[0.1em] md:order-none md:mt-0.5 lg:text-[10px] ${accent}`}
-                    >
-                      {type}
-                    </p>
-
-                    <p className="order-4 mt-2 hidden w-full text-[10px] leading-relaxed text-base-content/65 md:order-none md:line-clamp-4 lg:line-clamp-none lg:text-[11px] xl:text-xs">
-                      {summary}
-                    </p>
-
-                    {/* Stack: plain text on small screens, chips from md up */}
-                    <p className="order-5 w-full text-[9px] font-medium leading-relaxed text-base-content/55 md:hidden">
-                      {stack.map((item) => item.label).join(" · ")}
-                    </p>
-                    <div className="order-6 mt-2.5 hidden w-full flex-wrap gap-1 md:order-none md:flex lg:mt-auto lg:gap-1.5 lg:pt-3">
-                      {stack.map(({ label, Icon: StackIcon, color }) => (
-                        <span
-                          key={label}
-                          className="inline-flex items-center gap-1 rounded-full border border-base-content/10 bg-base-100/50 px-1.5 py-0.5 text-[9px] font-medium text-base-content/75 lg:px-2 lg:text-[10px] xl:text-[11px]"
-                        >
-                          <StackIcon
-                            aria-hidden="true"
-                            className="hidden h-2.5 w-2.5 shrink-0 lg:block"
-                            style={{ color }}
-                          />
-                          {label}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="order-7 mt-2 flex w-full flex-wrap items-center gap-1 sm:gap-1.5 md:order-none md:mt-2.5 lg:mt-3 lg:gap-1.5">
-                      <ProjectLinks name={name} live={live} code={code} />
-                      <button
-                        type="button"
-                        onClick={() => goToSlide(index + 1)}
-                        aria-label={`Open ${name} details`}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-secondary/40 bg-secondary/10 px-1.5 py-1 text-[9px] font-semibold text-secondary transition hover:bg-secondary/20 lg:px-2 lg:text-[10px] xl:text-[11px]"
-                      >
-                        Details
-                        <LuArrowRight
-                          aria-hidden="true"
-                          className="hidden h-2.5 w-2.5 sm:block"
-                        />
-                      </button>
-                    </div>
-                  </article>
-                ),
-              )}
-            </div>
+            {/* 3D helix carousel of project cards; spins only while this slide is visible */}
+            <ProjectHelix
+              active={active && slide === 0}
+              onDetails={(projectIndex) => goToSlide(projectIndex + 1)}
+            />
 
             {/* Footer strip */}
             <div className="hidden flex-wrap items-center justify-between gap-4 border-t border-base-content/10 pt-3 text-[11px] text-base-content/55 md:flex lg:pt-4 lg:text-xs">

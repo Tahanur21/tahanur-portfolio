@@ -20,7 +20,7 @@ const SECTIONS = [
 ];
 
 // Pick the right slide component for a section id.
-function SectionSlide({ id, direction, onNavigate }) {
+function SectionSlide({ id, direction, onNavigate, active = true }) {
   if (id === "home") {
     return <HomeSlide direction={direction} onNavigate={onNavigate} />;
   }
@@ -28,7 +28,9 @@ function SectionSlide({ id, direction, onNavigate }) {
     return <AboutSlide direction={direction} onNavigate={onNavigate} />;
   }
   if (id === "skills") return <SkillsSlide direction={direction} />;
-  if (id === "projects") return <ProjectsSlide direction={direction} />;
+  if (id === "projects") {
+    return <ProjectsSlide direction={direction} active={active} />;
+  }
   if (id === "education") return <EducationSlide direction={direction} />;
   return <ContactSlide direction={direction} />;
 }
@@ -169,6 +171,7 @@ export default function Portfolio() {
                   id={section.id}
                   direction={direction}
                   onNavigate={goToPage}
+                  active={i === index}
                 />
               </div>
             </div>
